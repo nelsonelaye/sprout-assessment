@@ -4,8 +4,8 @@ import {
   createTask,
   getTasks,
   updateTaskStatus,
-} from "../services/task.service.js";
-import type { TaskStatus } from "../types/task.js";
+} from "../services/tasks.service.js";
+import type { TaskStatus } from "../types/tasks.js";
 
 const STATUSES: TaskStatus[] = ["Pending", "In Progress", "Completed"];
 

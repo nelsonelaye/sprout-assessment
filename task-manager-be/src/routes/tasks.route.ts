@@ -3,7 +3,7 @@ import {
   createTaskController,
   getTasksController,
   updateTaskStatusController,
-} from "../controller/task.controller.js";
+} from "../controller/tasks.controller.js";
 
 const router = express.Router();
 

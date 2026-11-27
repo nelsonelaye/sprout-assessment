@@ -1,5 +1,5 @@
 import express from "express";
-import taskRoutes from "./task.route.js";
+import taskRoutes from "./tasks.route.js";
 
 const router = express.Router();
 

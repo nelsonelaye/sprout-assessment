@@ -4,7 +4,7 @@ import type {
   CreateTaskInput,
   Task,
   UpdateTaskStatusInput,
-} from "../types/task.js";
+} from "../types/tasks.js";
 
 export const getTasks = async (): Promise<Task[]> => {
   try {
