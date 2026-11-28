@@ -41,6 +41,21 @@ describe("Tasks API", () => {
     expect(res.body.status).to.equal("Completed");
   });
 
+  it("rejects an invalid status", async () => {
+    const created = await request(app)
+      .post("/api/tasks")
+      .send({ title: "Invalid status task" });
+
+    const res = await request(app)
+      .patch(`/api/tasks/${created.body.id}/status`)
+      .send({ status: "Done" });
+
+    expect(res.status).to.equal(400);
+    expect(res.body.error).to.equal(
+      "status must be Pending, In Progress, or Completed",
+    );
+  });
+
   it("returns 404 when the task does not exist", async () => {
     const res = await request(app)
       .patch("/api/tasks/999999/status")
