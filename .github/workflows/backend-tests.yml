@@ -40,7 +40,14 @@ jobs:
 
       - name: Create database schema
         working-directory: task-manager-be
-        run: node --input-type=module -e "import fs from 'node:fs'; import pg from 'pg'; const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL }); await pool.query(fs.readFileSync('sql/schema.sql', 'utf8')); await pool.end();"
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from "node:fs";
+          import pg from "pg";
+          const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+          await pool.query(fs.readFileSync("sql/schema.sql", "utf8"));
+          await pool.end();
+          EOF
 
       - name: Run backend tests
         working-directory: task-manager-be
