@@ -1,115 +1,144 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import dayjs from "dayjs";
 import { toast } from "react-toastify";
-import { createTask, getTasks, updateTaskStatus } from "./api/tasks.js";
-import type { TaskStatus } from "./types/tasks.js";
+import { getTasks, updateTaskStatus } from "./api/tasks.js";
+import { CreateTaskDialog } from "./components/CreateTaskDialog.js";
+import { SkeletonRows } from "./components/SkeletonRows.js";
+import { StatusSelect } from "./components/StatusSelect.js";
+import { TASK_STATUSES, type TaskStatus } from "./types/tasks.js";
+import "./App.css";
 
-const STATUSES: TaskStatus[] = ["Pending", "In Progress", "Completed"];
+const FILTERS: Array<TaskStatus | "All"> = ["All", ...TASK_STATUSES];
 
-export default function App() {
+const App = () => {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<TaskStatus | "All">("All");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
 
   const tasksQuery = useQuery({
     queryKey: ["tasks"],
     queryFn: getTasks,
   });
 
-  const createTaskMutation = useMutation({
-    mutationFn: createTask,
-    onSuccess: async () => {
-      setTitle("");
-      setDescription("");
-      await queryClient.invalidateQueries({ queryKey: ["tasks"] });
+  const updateStatusMutation = useMutation({
+    mutationFn: updateTaskStatus,
+    onSuccess: () => {
+      toast.success("Task updated");
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
     onError: (error) => toast.error(error.message),
   });
 
-  const updateStatusMutation = useMutation({
-    mutationFn: updateTaskStatus,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
-    onError: (error) => toast.error(error.message),
-  });
-
-  const onCreate = (event: FormEvent) => {
-    event.preventDefault();
-    createTaskMutation.mutate({
-      title: title.trim(),
-      description: description.trim() || null,
-    });
-  };
-
   const tasks = tasksQuery.data ?? [];
 
-  const visible =
-    filter === "All" ? tasks : tasks.filter((task) => task.status === filter);
+  const displayTasks = useMemo(
+    () =>
+      filter === "All" ? tasks : tasks.filter((task) => task.status === filter),
+    [filter, tasks],
+  );
 
-  const error = tasksQuery.error?.message;
+  const updatingId = updateStatusMutation.isPending
+    ? updateStatusMutation.variables?.id
+    : undefined;
 
   return (
-    <main>
-      <h1>Task manager</h1>
-      <form onSubmit={onCreate}>
-        <input
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="Title"
-          required
-        />
-        <input
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          placeholder="Description"
-        />
-        <button disabled={createTaskMutation.isPending}>
-          {createTaskMutation.isPending ? "Saving..." : "Add task"}
-        </button>
-      </form>
-      <label>
-        Filter{" "}
-        <select
-          value={filter}
-          onChange={(event) =>
-            setFilter(event.target.value as TaskStatus | "All")
-          }
-        >
-          <option value="All">All</option>
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {status}
-            </option>
-          ))}
-        </select>
-      </label>
-      {tasksQuery.isPending && <p>Loading tasks...</p>}
-      {error && <p role="alert">{error}</p>}
-      {tasksQuery.isSuccess && visible.length === 0 && <p>No tasks found.</p>}
-      <ul>
-        {visible.map((task) => (
-          <li key={task.id}>
-            <strong>{task.title}</strong>
-            {task.description && <p>{task.description}</p>}
-            <select
-              value={task.status}
-              disabled={updateStatusMutation.isPending}
-              onChange={(event) =>
-                updateStatusMutation.mutate({
-                  id: task.id,
-                  status: event.target.value as TaskStatus,
-                })
-              }
+    <main className="page">
+      <header className="page-header">
+        <h1 id="page-title">Tasks</h1>
+      </header>
+
+      <div className="toolbar">
+        <div className="chips" role="group" aria-label="Filter by status">
+          {FILTERS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              className="chip"
+              aria-pressed={filter === option}
+              onClick={() => setFilter(option)}
             >
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </li>
-        ))}
-      </ul>
+              {option}
+            </button>
+          ))}
+        </div>
+        <CreateTaskDialog />
+      </div>
+
+      <section className="panel">
+        <div className="table-scroll">
+          <table aria-labelledby="page-title" aria-busy={tasksQuery.isPending}>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Task</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasksQuery.isPending ? (
+                <SkeletonRows />
+              ) : tasksQuery.isError ? (
+                <tr className="state-row">
+                  <td colSpan={4} className="state state-error" role="alert">
+                    {tasksQuery.error.message}
+                  </td>
+                </tr>
+              ) : displayTasks.length === 0 ? (
+                <tr className="state-row">
+                  <td colSpan={4} className="state">
+                    {tasks.length === 0
+                      ? "No tasks yet."
+                      : "No matching tasks."}
+                  </td>
+                </tr>
+              ) : (
+                displayTasks.map((task) => (
+                  <tr key={task.id}>
+                    <td className="key">{task.id}</td>
+                    <td>
+                      <span className="task-title" title={task.title}>
+                        {task.title}
+                      </span>
+                      {task.description && (
+                        <span
+                          className="task-description"
+                          title={task.description}
+                        >
+                          {task.description}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <StatusSelect
+                        status={task.status}
+                        disabled={updatingId === task.id}
+                        onChange={(status) =>
+                          updateStatusMutation.mutate({ id: task.id, status })
+                        }
+                      />
+                    </td>
+                    <td className="created">
+                      {dayjs(task.created_at).format("MMM D, YYYY, h:mm A")}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <footer className="panel-footer">
+          <CreateTaskDialog />
+          {tasksQuery.isSuccess && (
+            <p className="count">
+              {displayTasks.length} of {tasks.length}
+            </p>
+          )}
+        </footer>
+      </section>
     </main>
   );
-}
+};
+
+export default App;

@@ -1,5 +1,11 @@
 export type TaskStatus = "Pending" | "In Progress" | "Completed";
 
+export const TASK_STATUSES: TaskStatus[] = [
+  "Pending",
+  "In Progress",
+  "Completed",
+];
+
 export type Task = {
   id: number;
   title: string;

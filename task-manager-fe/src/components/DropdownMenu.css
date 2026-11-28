@@ -1,0 +1,24 @@
+.dropdown-menu {
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 148px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow:
+    0 4px 12px rgba(9, 30, 66, 0.15),
+    0 0 1px rgba(9, 30, 66, 0.31);
+}
+
+.dropdown-menu [role="menuitem"] {
+  outline: none;
+}
+
+.dropdown-menu [role="menuitem"][data-highlighted] {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
